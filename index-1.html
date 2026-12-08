@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>GUARDIAN - Built For Men</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background:#0a0a0a; color:#fff; margin:0; padding:16px; }
+    h1 { text-align:center; letter-spacing:4px; margin-bottom:0; }
+    h3 { margin-top:0; }
+    .sub { text-align:center; color:#aaa; font-size:13px; line-height:1.5; }
+    .card { background:#161616; border:1px solid #2a2a2a; padding:16px; border-radius:14px; margin:12px 0; }
+    button { background:#fff; color:#000; border:0; padding:11px 18px; border-radius:20px; font-weight:bold; cursor:pointer; margin:6px 5px 0 0; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline:2px solid #aaa; outline-offset:2px; }
+    input, textarea, select { width:100%; padding:11px; margin:6px 0; border-radius:8px; border:0; background:#262626; color:white; }
+    input::placeholder, textarea::placeholder { color:#aaa; }
+    .habit { display:flex; justify-content:space-between; align-items:center; gap:12px; background:#262626; padding:11px; border-radius:10px; margin:6px 0; }
+    .habit span { overflow-wrap:anywhere; }
+    .habit input { width:22px; height:22px; margin:0; flex:0 0 auto; accent-color:#fff; }
+    .timer { font-size:46px; text-align:center; font-weight:bold; font-variant-numeric:tabular-nums; }
+    .badge { display:inline-block; background:#fff; color:#000; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:bold; margin:3px; }
+    .progress { height:10px; background:#333; border-radius:10px; overflow:hidden; }
+    .progress div { height:100%; background:#fff; width:0%; transition:width .2s; }
+    @keyframes pulse { 0%{transform:scale(1)} 50%{transform:scale(1.12)} 100%{transform:scale(1)} }
+    #splash { position:fixed; inset:0; width:100%; height:100%; background:#000; z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:20px; }
+    .challenge-day { display:flex; justify-content:space-between; align-items:center; gap:12px; background:#262626; padding:12px; border-radius:10px; margin:6px 0; }
+    .challenge-day.done { border:1px solid #fff; background:#1e1e1e; }
+    .challenge-day span { flex:1; padding-right:10px; line-height:1.4; }
+    .challenge-day input { width:24px; height:24px; margin:0; accent-color:#fff; flex:0 0 auto; }
+    .muted { color:#aaa; font-size:13px; }
+    @media (min-width:700px) { body { max-width:760px; margin:0 auto; padding:24px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+  </style>
+</head>
+<body>
+  <div id="splash" aria-label="GUARDIAN welcome screen">
+    <div style="font-size:50px;animation:pulse 1.2s infinite" aria-hidden="true">🛡️</div>
+    <h1 style="font-size:42px;letter-spacing:8px;margin:10px 0">GUARDIAN</h1>
+    <p style="color:#aaa">Calm outside. Disciplined inside.</p>
+    <p id="welcomeText" style="margin-top:20px;font-weight:bold"></p>
+    <button id="skipSplash" type="button">Enter app</button>
+  </div>
+
+  <header>
+    <h1>GUARDIAN</h1>
+    <p class="sub">BUILT FOR MEN • DISCIPLINE • STRENGTH • MONEY • RESPECT</p>
+    <p style="text-align:center">
+      <span class="badge" id="streak">STREAK: 0 DAYS</span>
+      <span class="badge" id="ironBadge" style="display:none">🏆 IRON MAN</span>
+    </p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h3>⚔️ IRON MORNING - <span id="date"></span></h3>
+      <label class="muted" for="mood">How did you wake up?</label>
+      <select id="mood">
+        <option>How did you wake up?</option><option>Ready for the day</option>
+        <option>Tired but moving</option><option>Need a fresh start</option><option>Focused</option>
+      </select>
+      <input id="mission" placeholder="Today's mission (1 thing that matters)" aria-label="Today's mission">
+      <input id="moneyGoal" placeholder="Today's money move" aria-label="Today's money move">
+      <button type="button" onclick="saveDay()">Lock In The Day</button>
+      <p id="savedMsg" role="status"></p>
+    </section>
+
+    <section class="card">
+      <h3>🔥 7-DAY IRON CHALLENGE</h3>
+      <p class="sub">One day at a time. Tick each day when you've completed your goals.</p>
+      <div class="progress"><div id="challengeBar"></div></div>
+      <p id="challengeText" style="text-align:center;font-weight:bold;margin:8px 0"></p>
+      <div id="challengeList"></div>
+      <button type="button" onclick="resetChallenge()">Reset Challenge</button>
+    </section>
+
+    <section class="card">
+      <h3>🧊 COLD MIND FOCUS</h3>
+      <div class="timer" id="timer" aria-live="off">25:00</div>
+      <div class="progress"><div id="bar"></div></div>
+      <button type="button" onclick="startTimer()">Start 25 Min Focus</button>
+      <button type="button" onclick="pauseTimer()">Pause</button>
+      <button type="button" onclick="resetTimer()">Reset</button>
+      <p class="sub">Phone down. One task. Take a short break when you need one.</p>
+    </section>
+
+    <section class="card">
+      <h3>💪 BODY & WELLBEING</h3>
+      <p>Choose healthy, realistic movement for today:</p>
+      <div id="habits"></div>
+      <input id="newHabit" maxlength="80" placeholder="Add a habit: walk, stretch, sport, rest">
+      <button type="button" onclick="addHabit()">Add Habit</button>
+      <button type="button" onclick="saveBody()">Save Today's Habits</button>
+      <p id="bodyMsg" role="status"></p>
+    </section>
+
+    <section class="card">
+      <h3>💰 MONEY & HUSTLE</h3>
+      <input id="earned" type="number" min="0" step="0.01" placeholder="Earned today (E)" aria-label="Earned today">
+      <input id="spent" type="number" min="0" step="0.01" placeholder="Spent today (E)" aria-label="Spent today">
+      <input id="saved" type="number" min="0" step="0.01" placeholder="Saved today (E)" aria-label="Saved today">
+      <button type="button" onclick="saveMoney()">Save Money</button>
+      <p id="moneyMsg" role="status"></p>
+      <p class="sub">Track your money so you can make thoughtful decisions.</p>
+    </section>
+
+    <section class="card">
+      <h3>🔥 DAILY WORD</h3>
+      <p id="quote" style="font-size:18px;line-height:1.4"></p>
+      <button type="button" onclick="newQuote()">Another Word</button>
+    </section>
+
+    <section class="card">
+      <h3>🛡️ BROTHERHOOD & RESPECT</h3>
+      <input id="goodDeed" maxlength="300" placeholder="One kind or helpful thing you did today">
+      <button type="button" onclick="saveDeed()">Save It</button>
+      <p id="deedMsg" role="status"></p>
+    </section>
+
+    <section class="card">
+      <h3>🌙 NIGHT AUDIT - BE HONEST</h3>
+      <textarea id="reflect" rows="4" maxlength="1500" placeholder="1. What went well today? 2. What could I improve? 3. How did I use my time and money? 4. What is one goal for tomorrow?"></textarea>
+      <button type="button" onclick="saveReflect()">Finish The Day</button>
+      <p id="reflectMsg" role="status"></p>
+      <p class="sub">Reflect honestly, learn, and give yourself room to grow.</p>
+    </section>
+  </main>
+
+<script>
+"use strict";
+
+const todayKey = new Date().toDateString();
+const storage = {
+  get(key, fallback) {
+    try {
+      const value = localStorage.getItem(key);
+      return value === null ? fallback : value;
+    } catch (error) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, value); return true; }
+    catch (error) { return false; }
+  }
+};
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  })[char]);
+}
+
+const hour = new Date().getHours();
+const greet = hour < 12 ? "Good morning." : hour < 18 ? "Welcome back." : "Good evening. Time to reflect.";
+document.getElementById("welcomeText").textContent = greet + " Make today count.";
+const splash = document.getElementById("splash");
+const hideSplash = () => { splash.style.display = "none"; };
+document.getElementById("skipSplash").addEventListener("click", hideSplash);
+window.setTimeout(hideSplash, 2500);
+document.getElementById("date").textContent = new Date().toDateString();
+
+const quotes = [
+  "Discipline is choosing what matters most, one decision at a time.",
+  "Small steps, repeated consistently, create progress.",
+  "Character is shown by what you do when nobody is watching.",
+  "Build useful skills. Be kind. Keep your word.",
+  "Your family and friends need your care, not perfection.",
+  "Learn from today and make a thoughtful plan for tomorrow.",
+  "Work steadily. Let your actions speak.",
+  "Rest is part of a balanced and sustainable routine."
+];
+function newQuote() {
+  document.getElementById("quote").textContent = quotes[Math.floor(Math.random() * quotes.length)];
+}
+newQuote();
+
+// 7-day challenge: balanced goals, with no required extreme exercise targets.
+const challengeDays = [
+  "Day 1: Plan your day + take a comfortable walk + complete one priority",
+  "Day 2: Focus on learning for 25 minutes + tidy your space",
+  "Day 3: Do a movement activity you enjoy + help someone",
+  "Day 4: Review your spending + take a screen break",
+  "Day 5: Read or learn something for 15 minutes + reflect",
+  "Day 6: Spend quality time with family or friends + rest well",
+  "Day 7: Review your week + choose one goal for next week"
+];
+let challengeDone;
+try {
+  challengeDone = JSON.parse(storage.get("iron_challenge", "null"));
+  if (!Array.isArray(challengeDone) || challengeDone.length !== 7) throw new Error("Invalid challenge data");
+} catch (error) { challengeDone = Array(7).fill(false); }
+
+function renderChallenge() {
+  document.getElementById("challengeList").innerHTML = challengeDays.map((day, index) => `
+    <label class="challenge-day ${challengeDone[index] ? "done" : ""}">
+      <span>${escapeHTML(day)}</span>
+      <input type="checkbox" ${challengeDone[index] ? "checked" : ""}
+        onchange="toggleChallenge(${index}, this.checked)" aria-label="Complete day ${index + 1}">
+    </label>`).join("");
+  const count = challengeDone.filter(Boolean).length;
+  document.getElementById("challengeBar").style.width = (count / 7 * 100) + "%";
+  document.getElementById("challengeText").textContent = count + " / 7 Days Complete";
+  document.getElementById("ironBadge").style.display = count === 7 ? "inline-block" : "none";
+  if (count === 7) document.getElementById("challengeText").textContent = "7 / 7 — Challenge complete. Celebrate your progress!";
+}
+function toggleChallenge(index, checked) {
+  challengeDone[index] = checked;
+  storage.set("iron_challenge", JSON.stringify(challengeDone));
+  renderChallenge();
+}
+function resetChallenge() {
+  if (!confirm("Reset all seven challenge days?")) return;
+  challengeDone = Array(7).fill(false);
+  storage.set("iron_challenge", JSON.stringify(challengeDone));
+  renderChallenge();
+}
+renderChallenge();
+
+// Habit list and daily completion are both saved.
+let habits;
+try {
+  habits = JSON.parse(storage.get("men_habits", '["Walk or move","Study / Learn","Pray / Reflect","Read for 10 minutes","Get enough rest"]'));
+  if (!Array.isArray(habits)) habits = [];
+} catch (error) { habits = []; }
+let habitChecks;
+try {
+  habitChecks = JSON.parse(storage.get("men_habit_checks_" + todayKey, "[]"));
+  if (!Array.isArray(habitChecks)) habitChecks = [];
+} catch (error) { habitChecks = []; }
+
+function renderHabits() {
+  document.getElementById("habits").innerHTML = habits.map((habit, index) => `
+    <label class="habit">
+      <span>${escapeHTML(habit)}</span>
+      <input type="checkbox" ${habitChecks[index] ? "checked" : ""}
+        onchange="updateHabit(${index}, this.checked)" aria-label="Complete ${escapeHTML(habit)}">
+    </label>`).join("");
+}
+function updateHabit(index, checked) {
+  habitChecks[index] = checked;
+  storage.set("men_habit_checks_" + todayKey, JSON.stringify(habitChecks));
+}
+function addHabit() {
+  const field = document.getElementById("newHabit");
+  const value = field.value.trim();
+  if (!value) return;
+  if (habits.length >= 20) { alert("You can add up to 20 habits."); return; }
+  habits.push(value);
+  habitChecks.push(false);
+  storage.set("men_habits", JSON.stringify(habits));
+  storage.set("men_habit_checks_" + todayKey, JSON.stringify(habitChecks));
+  field.value = "";
+  renderHabits();
+}
+function saveBody() {
+  storage.set("men_habit_checks_" + todayKey, JSON.stringify(habitChecks));
+  document.getElementById("bodyMsg").textContent = "Today's habits saved.";
+}
+renderHabits();
+
+function saveDay() {
+  const value = [
+    document.getElementById("mood").value,
+    "Mission: " + document.getElementById("mission").value.trim(),
+    "Money goal: " + document.getElementById("moneyGoal").value.trim()
+  ].join(" | ");
+  storage.set("men_day_" + todayKey, value);
+  // Count at most one completed day per calendar date.
+  const lastDay = storage.get("streak_last_day", "");
+  let streak = Number(storage.get("streak", "0")) || 0;
+  if (lastDay !== todayKey) {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    streak = lastDay === yesterday.toDateString() ? streak + 1 : 1;
+    storage.set("streak", String(streak));
+    storage.set("streak_last_day", todayKey);
+  }
+  document.getElementById("savedMsg").textContent = "Day saved. Take the next step.";
+  updateStreak();
+}
+function updateStreak() {
+  document.getElementById("streak").textContent = "STREAK: " + (storage.get("streak", "0")) + " DAYS";
+}
+updateStreak();
+
+function saveMoney() {
+  const earned = Math.max(0, Number(document.getElementById("earned").value) || 0);
+  const spent = Math.max(0, Number(document.getElementById("spent").value) || 0);
+  const saved = Math.max(0, Number(document.getElementById("saved").value) || 0);
+  const message = `Today: Earned E${earned.toFixed(2)} | Spent E${spent.toFixed(2)} | Saved E${saved.toFixed(2)}`;
+  document.getElementById("moneyMsg").textContent = message;
+  storage.set("men_money_" + todayKey, message);
+}
+function saveDeed() {
+  storage.set("men_deed_" + todayKey, document.getElementById("goodDeed").value.trim());
+  document.getElementById("deedMsg").textContent = "Saved. A thoughtful action matters.";
+}
+function saveReflect() {
+  storage.set("men_reflect_" + todayKey, document.getElementById("reflect").value.trim());
+  document.getElementById("reflectMsg").textContent = "Reflection saved. Rest and begin again tomorrow.";
+}
+
+// Restore today's saved entries when the page is reopened.
+function restoreInput(id, key) {
+  const value = storage.get(key, null);
+  if (value !== null) document.getElementById(id).value = value;
+}
+restoreInput("goodDeed", "men_deed_" + todayKey);
+restoreInput("reflect", "men_reflect_" + todayKey);
+const savedDay = storage.get("men_day_" + todayKey, "");
+if (savedDay) {
+  const parts = savedDay.split(" | ");
+  if (parts[0]) document.getElementById("mood").value = parts[0];
+  const mission = savedDay.match(/Mission: (.*?)(?: \| Money goal: | \| Money: |$)/);
+  const money = savedDay.match(/(?:Money goal|Money): (.*)$/);
+  if (mission) document.getElementById("mission").value = mission[1];
+  if (money) document.getElementById("moneyGoal").value = money[1];
+}
+const savedMoney = storage.get("men_money_" + todayKey, "");
+if (savedMoney) document.getElementById("moneyMsg").textContent = savedMoney;
+
+// Focus timer with start, pause, and reset.
+const totalSeconds = 25 * 60;
+let seconds = totalSeconds;
+let timerInterval = null;
+function renderTimer() {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  document.getElementById("timer").textContent = `${minutes}:${String(remainder).padStart(2, "0")}`;
+  document.getElementById("bar").style.width = ((totalSeconds - seconds) / totalSeconds * 100) + "%";
+}
+function startTimer() {
+  if (timerInterval !== null || seconds <= 0) return;
+  timerInterval = window.setInterval(() => {
+    seconds = Math.max(0, seconds - 1);
+    renderTimer();
+    if (seconds === 0) {
+      pauseTimer();
+      alert("Focus session complete. Good work!");
+    }
+  }, 1000);
+}
+function pauseTimer() {
+  if (timerInterval !== null) window.clearInterval(timerInterval);
+  timerInterval = null;
+}
+function resetTimer() {
+  pauseTimer();
+  seconds = totalSeconds;
+  renderTimer();
+}
+renderTimer();
+</script>
+</body>
+</html>
